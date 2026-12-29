@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f6f3" />
+    <meta name="description" content="Dashboard pemantauan gas dan api secara real-time." />
+    <title>SafeHome — Pemantauan Keamanan</title>
+    <link rel="stylesheet" href="assets/css/dashboard.css" />
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="assets/js/dashboard.js" defer></script>
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="SafeHome, beranda">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z" />
+              <path d="m8.5 12 2.2 2.2 4.8-5" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>safehome<span>.</span></strong>
+            <small>SMART SAFETY SYSTEM</small>
+          </span>
+        </a>
+
+        <div class="topbar-right">
+          <div class="connection" aria-live="polite">
+            <span id="connDot" class="connection-dot" aria-hidden="true"></span>
+            <span id="connText">Menghubungkan...</span>
+          </div>
+          <span class="topbar-divider" aria-hidden="true"></span>
+          <span class="update-label">Update <time id="lastUpdate">--:--:--</time></span>
+          <button id="notificationToggle" class="notification-button" type="button" aria-label="Aktifkan notifikasi browser">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+            </svg>
+            <span id="notificationLabel">Aktifkan notif</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="welcome-row">
+        <div>
+          <p class="eyebrow">PUSAT KONTROL · RUMAH</p>
+          <h1>Semua dalam kendali<span>.</span></h1>
+          <p class="welcome-note">Pantau kondisi ruanganmu, kapan saja.</p>
+        </div>
+        <div class="live-chip"><span></span> PEMANTAUAN AKTIF</div>
+      </section>
+
+      <section id="statusBox" class="status-banner" data-state="safe" aria-live="polite">
+        <div class="status-main">
+          <span class="status-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="m7.5 12.5 3 3 6-7" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          </span>
+          <div>
+            <p class="eyebrow">STATUS KEAMANAN</p>
+            <p id="statusText" class="status-title">AMAN</p>
+            <p id="statusCaption" class="status-caption">Tidak ada ancaman terdeteksi. Ruangan dalam kondisi baik.</p>
+          </div>
+        </div>
+        <div class="status-meta">
+          <span class="status-pulse"></span>
+          <span id="buzzerText" class="buzzer-state">BUZZER <strong>MATI</strong></span>
+        </div>
+      </section>
+
+      <section class="sensor-grid" aria-label="Pembacaan sensor">
+        <article class="panel sensor-card gas-card">
+          <div class="panel-heading">
+            <div class="sensor-title-wrap">
+              <span class="sensor-icon gas-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M4 14c2.2-2.5 4.4-2.5 6.6 0s4.4 2.5 6.6 0 2.2-2.5 2.8-2.6" />
+                  <path d="M4 19c2.2-2.5 4.4-2.5 6.6 0s4.4 2.5 6.6 0 2.2-2.5 2.8-2.6M7 8h10" />
+                </svg>
+              </span>
+              <div>
+                <p class="eyebrow">KUALITAS UDARA</p>
+                <h2>Gas &amp; asap</h2>
+              </div>
+            </div>
+            <span class="sensor-type">MQ-2</span>
+          </div>
+          <div class="reading">
+            <span id="gasValue" class="reading-value">0</span>
+            <span class="reading-unit">ADC <small>/ 4095</small></span>
+          </div>
+          <div
+            class="meter"
+            role="progressbar"
+            aria-label="Intensitas gas"
+            aria-valuemin="0"
+            aria-valuemax="4095"
+            aria-valuenow="0"
+          >
+            <div id="gasBar" class="meter-fill"></div>
+          </div>
+          <div class="sensor-foot">
+            <span><i id="gasStateDot" class="legend-dot safe-dot"></i><span id="gasStateText">Normal</span></span>
+            <strong>Ambang batas <b>1.500</b></strong>
+          </div>
+        </article>
+
+        <article class="panel sensor-card flame-card">
+          <div class="panel-heading">
+            <div class="sensor-title-wrap">
+              <span class="sensor-icon flame-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M13.2 3.5c.4 3-2.8 4.1-2.3 7.1-1.2-.8-1.8-2-1.8-3.1C6.9 9.2 5.5 11.4 5.5 14a6.5 6.5 0 0 0 13 0c0-4.1-2.4-7.9-5.3-10.5Z" />
+                  <path d="M12 14c-1.3 1-2 2-2 3.1a2 2 0 0 0 4 0c0-1.1-.8-2.2-2-3.1Z" />
+                </svg>
+              </span>
+              <div>
+                <p class="eyebrow">DETEKSI KEBAKARAN</p>
+                <h2>Sensor api</h2>
+              </div>
+            </div>
+            <span class="sensor-type">FLAME</span>
+          </div>
+          <div class="flame-reading">
+            <span class="flame-indicator" aria-hidden="true"></span>
+            <div>
+              <p id="flameText" class="flame-title">AMAN</p>
+              <p id="flameSub" class="flame-description">Tidak terdeteksi nyala api</p>
+            </div>
+          </div>
+          <div class="sensor-foot flame-foot">
+            <span><i class="legend-dot safe-dot"></i>Sensor aktif</span>
+            <strong>GPIO 27</strong>
+          </div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel chart-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">PEMANTAUAN SENSOR</p>
+              <h2>Riwayat kadar gas</h2>
+            </div>
+            <span class="chart-legend"><i aria-hidden="true"></i> MQ-2 · ADC</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="gasChart" aria-label="Grafik pembacaan sensor gas secara real-time" role="img"></canvas>
+          </div>
+          <div class="chart-foot"><span>0</span><span>Ambang batas <b>1.500 ADC</b></span><span>4095 ADC</span></div>
+        </article>
+
+        <article class="panel logs-panel">
+          <div class="section-heading logs-heading">
+            <div>
+              <p class="eyebrow">AKTIVITAS PERANGKAT</p>
+              <h2>Log terbaru</h2>
+            </div>
+            <button id="clearLogs" class="clear-button" type="button">Bersihkan</button>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">WAKTU</th>
+                  <th scope="col">TOPIK</th>
+                  <th scope="col">PAYLOAD</th>
+                </tr>
+              </thead>
+              <tbody id="logBody">
+                <tr class="empty-row">
+                  <td colspan="3">Menunggu data dari ESP32...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <span>SAFEHOME <i></i> GAS &amp; FLAME MONITOR</span>
+        <span>MQTT <code>broker.emqx.io:8084</code> <i></i> TOPIK <code>iot/safety/#</code></span>
+      </footer>
+    </main>
+    <div id="alertContainer" class="alert-container" aria-live="assertive" aria-atomic="false"></div>
+  </body>
+</html>
